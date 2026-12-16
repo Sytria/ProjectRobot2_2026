@@ -15,13 +15,16 @@ ProjectRobot2_2026/
 │   ├── face_hasher.py
 │   ├── serial_sender.py
 │   ├── config.py
+│   ├── README.md       #   module map, data flow, tuning, troubleshooting
 │   └── data/           # reference faces (faces/) + hash records (hashes/)
 ├── microbit/
 │   └── main.py         # MicroPython: receive a number, show it on LED matrix
 ├── docs/
 │   ├── sprint_plan.md          # Part 1: Agile / Scrum plan (Epics, User Stories, Tasks)
 │   ├── burndown_chart.xlsx     # Part 1: Burndown Chart (Sprint Backlog + chart)
-│   └── gen_burndown.py         # regenerate the Excel above
+│   ├── gen_burndown.py         # regenerate the Excel above
+│   ├── sprint_reviews.md       # Scrum Master: sprint review records
+│   └── report_outline.md       # Product Owner: Tech Report structure
 ├── requirements.txt
 └── .gitignore
 ```
@@ -95,7 +98,7 @@ git init
 git add .
 git commit -m "Initial project scaffold"
 git branch -M main
-git remote add origin https://github.com/<your-name>/ProjectRobot2_2026.git
+git remote add origin https://github.com/Sytria/ProjectRobot2_2026.git
 git push -u origin main
 
 git checkout -b product-owner

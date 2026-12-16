@@ -27,8 +27,9 @@ adjustments agreed for the next sprint. These notes feed directly into the
 **Adjustments for Sprint 2**
 - Photograph every stage of the build from now on, not only the finished car.
 - Add a short wiring check task to the start of each hardware task.
-- Re-estimate the display task from 2 h down to 1 h; release the spare hour to
-  the face-recognition backlog.
+- Estimate single-call display tasks at 1 h in future sprints; the saving is
+  kept as schedule buffer rather than released back into the backlog, so the
+  burndown baseline stays comparable across sprints.
 
 **Remaining effort after review:** 31 h (8 h completed).
 

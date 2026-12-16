@@ -9,7 +9,6 @@ from openpyxl import Workbook
 from openpyxl.chart import LineChart, Reference
 from openpyxl.styles import Font
 
-TOTAL_HOURS = 39
 DAYS = 7                    # sprint length in working days
 TASKS = [                   # (sprint, id, task, est_hours, role)
     (1, "S1-1", "Set up GitHub repo + 3 branches", 1, "PO"),
