@@ -2,10 +2,8 @@
 __pycache__/
 *.pyc
 
-# captured / generated runtime data - keep the folder structure, not the files
-pc/data/faces/*
+# generated runtime data - keep the folder structure, not the files
 pc/data/hashes/*
-!pc/data/faces/.gitkeep
 !pc/data/hashes/.gitkeep
 pc/data/face_embeddings.npz
 
