@@ -1,33 +1,39 @@
-"""Capture reference face images for one person.
+"""Register one person without ever writing a face image to disk.
 
 Usage:
     python train.py person1
     python train.py person2
     python train.py person3
 
-It opens the camera, detects the largest face and saves N samples into
-data/faces/. Press 's' to start capturing, 'q' to quit. The recogniser is
-built fresh from these images every time main.py starts.
+Press S to start capturing, Q to quit. Frames are converted to embeddings in
+memory; only the vectors are saved (data/face_embeddings.npz). Re-running for
+an existing name replaces that person's samples.
 """
 import sys
-import os
+import hashlib
 import time
+
 import cv2
+import numpy as np
 
 import config
 from face_detector import FaceDetector
+from face_recognizer import embed, save_person
+from face_hasher import save_hash
 
 
 def main(name):
-    os.makedirs(config.FACES_DIR, exist_ok=True)
     detector = FaceDetector()
     cap = cv2.VideoCapture(config.CAMERA_INDEX)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, config.FRAME_WIDTH)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, config.FRAME_HEIGHT)
+    if not cap.isOpened():
+        raise RuntimeError(f"Could not open camera index {config.CAMERA_INDEX}")
 
+    vectors = []
     capturing = False
-    saved = 0
-    window = "Train " + name
+    window = "Register " + name
+    target = config.REFERENCE_SAMPLES_PER_PERSON
 
     while True:
         ok, frame = cap.read()
@@ -37,32 +43,41 @@ def main(name):
         if box is not None:
             x, y, w, h = box
             cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-            if capturing and saved < config.REFERENCE_SAMPLES_PER_PERSON:
-                face = detector.crop(frame, box)
-                path = os.path.join(config.FACES_DIR,
-                                    f"{name}_{saved:02d}.png")
-                cv2.imwrite(path, face)
-                saved += 1
-                print("saved", path)
-                time.sleep(0.15)
-            if saved >= config.REFERENCE_SAMPLES_PER_PERSON:
-                capturing = False
-        cv2.putText(frame, f"target: {name}  saved: {saved}",
-                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
-        cv2.putText(frame, "press S to capture, Q to quit",
-                    (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 1)
+            if capturing and len(vectors) < target:
+                vectors.append(embed(detector.crop(frame, box)))
+                time.sleep(0.12)   # small gap so samples are not identical
+        if len(vectors) >= target:
+            capturing = False
+
+        cv2.putText(frame, f"target: {name}   samples: {len(vectors)}/{target}",
+                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        hint = "press S to capture, Q to quit" if not capturing else "capturing..."
+        cv2.putText(frame, hint, (10, 60),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 1)
         cv2.imshow(window, frame)
+
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break
-        if key == ord("s"):
+        if key == ord("s") and len(vectors) < target:
             capturing = True
 
     cap.release()
     cv2.destroyAllWindows()
-    print(f"Done. {saved} samples for '{name}' in {config.FACES_DIR}")
+
+    if not vectors:
+        print("No samples captured - nothing saved.")
+        return
+
+    save_person(name, vectors)
+    digest = hashlib.sha256(np.stack(vectors).tobytes()).hexdigest()
+    path = save_hash(name, digest)
+
+    print(f"Registered '{name}' with {len(vectors)} samples.")
+    print(f"Vectors  : {config.EMBEDDINGS_FILE}")
+    print(f"Digest   : {path}")
+    print("No face image was written to disk.")
 
 
 if __name__ == "__main__":
-    person = sys.argv[1] if len(sys.argv) > 1 else "person1"
-    main(person)
+    main(sys.argv[1] if len(sys.argv) > 1 else "person1")

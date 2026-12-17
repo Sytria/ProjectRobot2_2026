@@ -8,11 +8,9 @@ Pipeline per frame:
 Press 'q' to quit. Works without a micro:bit (serial falls back to mock).
 """
 import cv2
-import numpy as np
-
 import config
 from face_detector import FaceDetector
-from face_recognizer import FaceRecogniser
+from face_recognizer import FaceRecogniser, embed
 from face_hasher import hash_embedding, save_hash
 from serial_sender import SerialSender
 
@@ -51,9 +49,7 @@ def main():
             sender.send_number(number)
 
             # protect the face data: hash the embedding, persist once per person
-            emb = (cv2.resize(cv2.cvtColor(face, cv2.COLOR_BGR2GRAY),
-                              config.FACE_SIZE).astype(np.float32).tobytes())
-            hex_digest = hash_embedding(emb)
+            hex_digest = hash_embedding(embed(face).tobytes())
             if person != last_person:
                 save_hash(person or "unknown", hex_digest)
                 last_person = person

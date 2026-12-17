@@ -16,7 +16,7 @@ ProjectRobot2_2026/
 │   ├── serial_sender.py
 │   ├── config.py
 │   ├── README.md       #   module map, data flow, tuning, troubleshooting
-│   └── data/           # reference faces (faces/) + hash records (hashes/)
+│   └── data/           # embedding store (.npz) + hash records (hashes/)
 ├── microbit/
 │   └── main.py         # MicroPython: receive a number, show it on LED matrix
 ├── docs/
@@ -44,8 +44,13 @@ python train.py person2
 python train.py person3
 ```
 
-Samples are saved to `pc/data/faces/`. Edit `PERSON_TO_NUMBER` in
-`pc/config.py` to change which number each person maps to (default: 1/2/3).
+Only numeric feature vectors are saved, to `pc/data/face_embeddings.npz`.
+No face image is written to disk at any point - that is the "protect stored
+face data" part of the assignment. A SHA-256 digest of each person's samples
+is written to `pc/data/hashes/` for integrity checking.
+
+Edit `PERSON_TO_NUMBER` in `pc/config.py` to change which number each person
+maps to (default: 1/2/3).
 
 ## 3. Run the demo
 

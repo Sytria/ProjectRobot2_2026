@@ -1,5 +1,3 @@
 opencv-python>=4.10
 numpy>=1.24
 pyserial>=3.5
-# optional, enables the more accurate LBPH face recogniser:
-# opencv-contrib-python>=4.10

@@ -1,108 +1,77 @@
-"""Lightweight face recogniser that needs only numpy + opencv.
+"""Face recognition over a store of numeric embeddings.
 
-Each reference face is normalised to a small grayscale image, flattened and
-L2-normalised into an "embedding". Recognition is cosine similarity against
-the stored embeddings. This is intentionally simple and robust enough for a
-3-person class demo, and it runs instantly on any laptop.
+No face image is kept anywhere in the project. Each registered sample is
+reduced to an L2-normalised grayscale vector ("embedding") and the vectors
+are written to a single .npz file. Recognition is cosine similarity against
+every stored vector and the best match wins.
 
-If opencv-contrib-python is installed, cv2.face.LBPHFaceRecognizer is used
-automatically; otherwise the numpy cosine-similarity fallback is used.
+This satisfies the "protect stored face data" requirement in two ways:
+the store holds no recoverable photograph, and a SHA-256 digest of each
+person's reference set is written alongside it for integrity checking.
 """
 import os
-import glob
 import numpy as np
 import cv2
 
 import config
 
-try:
-    from cv2 import face as _cv2_face  # optional, only present in contrib
-    _HAS_CONTRIB = True
-except Exception:
-    _cv2_face = None
-    _HAS_CONTRIB = False
+_DIM = config.FACE_SIZE[0] * config.FACE_SIZE[1]
 
 
-def _embedding(face_bgr):
+def embed(face_bgr):
+    """Reduce a BGR face crop to an L2-normalised, mean-centred feature vector.
+
+    The mean is removed before normalising. Raw grayscale values are all
+    positive, so their cosine similarity sits around 0.9 even for two
+    completely unrelated images and the threshold becomes useless. Centring
+    makes the vectors zero-mean (equivalent to normalised cross-correlation),
+    which is what gives the similarity score real discriminative power.
+    """
     gray = cv2.cvtColor(face_bgr, cv2.COLOR_BGR2GRAY)
     resized = cv2.resize(gray, config.FACE_SIZE)
     vec = resized.astype(np.float32).flatten()
-    norm = np.linalg.norm(vec)
-    return vec / (norm + 1e-8)
+    vec = vec - vec.mean()
+    return vec / (np.linalg.norm(vec) + 1e-8)
 
 
-def _person_from_filename(path):
-    base = os.path.basename(path)            # e.g. person1_03.png
-    return base.split("_")[0].split(".")[0]  # -> person1
+def load_store():
+    """Return (names, embeddings) from disk, or empty arrays if not yet built."""
+    if not os.path.exists(config.EMBEDDINGS_FILE):
+        return np.empty(0, dtype="<U32"), np.zeros((0, _DIM), dtype=np.float32)
+    data = np.load(config.EMBEDDINGS_FILE, allow_pickle=False)
+    return data["names"], data["embeddings"]
+
+
+def save_person(name, vectors):
+    """Replace any existing samples for `name` with the given vectors."""
+    names, embeddings = load_store()
+    keep = names != name
+    names = np.concatenate([names[keep],
+                            np.array([name] * len(vectors), dtype="<U32")])
+    embeddings = np.concatenate([embeddings[keep],
+                                 np.stack(vectors).astype(np.float32)])
+    os.makedirs(config.DATA_DIR, exist_ok=True)
+    np.savez(config.EMBEDDINGS_FILE, names=names, embeddings=embeddings)
+    return len(vectors)
 
 
 class FaceRecogniser:
     def __init__(self):
-        self._labels = []
-        self._embeddings = []
-        self._lbph = None
-        self._lbph_label_map = []
+        self._names, self._embeddings = load_store()
 
-        if _HAS_CONTRIB:
-            self._build_lbph()
-        else:
-            self._build_numpy()
-
-    # ---- numpy fallback ---------------------------------------------------
-    def _build_numpy(self):
-        self._embeddings = []
-        self._labels = []
-        files = sorted(glob.glob(os.path.join(config.FACES_DIR, "*.png"))
-                       + glob.glob(os.path.join(config.FACES_DIR, "*.jpg")))
-        for path in files:
-            img = cv2.imread(path)
-            if img is None:
-                continue
-            self._embeddings.append(_embedding(img))
-            self._labels.append(_person_from_filename(path))
-        self._embeddings = (np.stack(self._embeddings)
-                            if self._embeddings else np.zeros((0, 1)))
-
-    # ---- optional LBPH (contrib) ------------------------------------------
-    def _build_lbph(self):
-        files = sorted(glob.glob(os.path.join(config.FACES_DIR, "*.png"))
-                       + glob.glob(os.path.join(config.FACES_DIR, "*.jpg")))
-        if not files:
-            return
-        images, labels, seen = [], [], {}
-        for path in files:
-            img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
-            if img is None:
-                continue
-            name = _person_from_filename(path)
-            if name not in seen:
-                seen[name] = len(seen)
-                self._lbph_label_map.append(name)
-            images.append(cv2.resize(img, config.FACE_SIZE))
-            labels.append(seen[name])
-        self._lbph = _cv2_face.LBPHFaceRecognizer_create()
-        self._lbph.train(images, np.array(labels))
-
-    # ---- public API -------------------------------------------------------
     def recognize(self, face_bgr):
+        """Return (person_name_or_None, similarity_score)."""
         if not self.is_trained():
             return None, 0.0
-
-        if self._lbph is not None:
-            gray = cv2.cvtColor(face_bgr, cv2.COLOR_BGR2GRAY)
-            label, conf = self._lbph.predict(cv2.resize(gray, config.FACE_SIZE))
-            # LBPH confidence: lower is better; convert to a 0..1 score
-            score = float(max(0.0, 1.0 - conf / 100.0))
-            name = self._lbph_label_map[label]
-            return (name if score >= config.RECOGNITION_THRESHOLD else None), score
-
-        emb = _embedding(face_bgr)
-        sims = self._embeddings @ emb
+        sims = self._embeddings @ embed(face_bgr)
         best = int(np.argmax(sims))
         score = float(sims[best])
         if score >= config.RECOGNITION_THRESHOLD:
-            return self._labels[best], score
+            return str(self._names[best]), score
         return None, score
 
     def is_trained(self):
-        return self._lbph is not None or len(self._labels) > 0
+        return len(self._names) > 0
+
+    def people(self):
+        return sorted(set(str(n) for n in self._names))

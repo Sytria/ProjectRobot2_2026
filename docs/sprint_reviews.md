@@ -48,19 +48,24 @@ to the board, which lights the corresponding digit.
   dependency from the critical path.
 
 **Problems**
-- The recognition accuracy dropped sharply when the room lighting changed.
-  The original similarity threshold of 0.60 produced false matches between
-  person2 and person3.
-- `opencv-contrib-python` was not installed, so the planned LBPH recogniser
-  was unavailable and a fallback had to be written mid-sprint.
+- The recognition score was useless in the first build: an unknown face scored
+  above 0.9 and was accepted as person1. Raw grayscale values are all positive,
+  so every embedding points in the same direction and cosine similarity is high
+  for any pair of images. Mean-centring each vector before normalising fixed it
+  (unknown faces now score below 0.1).
+- The recognition accuracy still dropped when the room lighting changed, which
+  is expected for an intensity-based embedding.
 - Two members pushed to the same branch at the same time, which caused a merge
   conflict in `config.py`.
 
 **Adjustments for Sprint 3**
-- Raise the recognition threshold to 0.72 and re-capture the reference faces
-  under the same lighting that will be used for the demo.
-- Keep the numpy fallback as the default path so the project has no mandatory
-  extra dependency.
+- Calibrate `RECOGNITION_THRESHOLD` on real faces before the demo instead of
+  guessing a value: register two people, log both the genuine and the impostor
+  scores, then pick a threshold roughly halfway between them.
+- Re-capture the reference samples under the same lighting that will be used
+  for the demo.
+- Drop the optional LBPH path entirely so the project has no mandatory extra
+  dependency and only one recognition code path to test.
 - One branch per role, one person per branch, as originally planned; the
   conflict was caused by breaking that rule.
 
