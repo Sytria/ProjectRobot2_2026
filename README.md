@@ -9,7 +9,8 @@ being stored.
 ProjectRobot2_2026/
 ├── pc/                 # PC-side Python (camera, face detection/recognition,
 │   ├── main.py         #   hashing, serial link to the micro:bit)
-│   ├── train.py        #   capture reference faces for a person
+│   ├── train.py        #   register a person (vectors only, no images)
+│   ├── evaluate.py     #   intra/inter similarity + threshold calibration
 │   ├── face_detector.py
 │   ├── face_recognizer.py
 │   ├── face_hasher.py

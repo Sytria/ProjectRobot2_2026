@@ -21,7 +21,9 @@ DETECT_MIN_SIZE = (80, 80)
 # Reference samples are stored as numeric vectors only - no face image is
 # ever written to disk, so the store cannot be turned back into a photo.
 FACE_SIZE = (64, 64)                 # normalised size used for embedding
-RECOGNITION_THRESHOLD = 0.72         # cosine similarity threshold (0..1)
+RECOGNITION_THRESHOLD = 0.66         # cosine similarity threshold (0..1)
+                                     # calibrated with evaluate.py: inter-person
+                                     # max 0.540, intra-person min 0.780
 REFERENCE_SAMPLES_PER_PERSON = 15    # how many frames train.py captures
 
 # Serial link to the micro:bit

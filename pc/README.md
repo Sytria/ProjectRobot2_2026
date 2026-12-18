@@ -10,6 +10,7 @@ number to the micro:bit over USB serial.
 |---|---|
 | `main.py` | main loop: capture -> detect -> recognise -> hash -> send -> draw HUD |
 | `train.py` | register one person: capture embeddings in memory, save vectors only |
+| `evaluate.py` | intra/inter-person similarity statistics and threshold calibration |
 | `face_detector.py` | Haar cascade detection, returns the largest face box |
 | `face_recognizer.py` | embedding store (load/save) plus cosine-similarity recognition |
 | `face_hasher.py` | SHA-256 digest of the face embedding, plus hash record persistence |
@@ -37,11 +38,19 @@ python train.py person1
 python train.py person2
 python train.py person3
 
-# 2. run the demo
+# 2. calibrate the threshold once at least two people are registered
+python evaluate.py
+
+# 3. run the demo
 python main.py
 ```
 
 Keys: `S` starts capturing in `train.py`, `Q` quits either program.
+
+`evaluate.py` prints the intra-person and inter-person similarity
+distributions, checks whether they are separable, and sweeps the threshold with
+leave-one-out validation. Put the suggested value into
+`RECOGNITION_THRESHOLD` in `config.py`.
 
 ## Design notes
 
