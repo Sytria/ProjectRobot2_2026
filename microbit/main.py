@@ -12,10 +12,12 @@ current = ""
 while True:
     if uart.any():
         raw = uart.readline()
-        try:
-            text = raw.decode("utf-8").strip()
-        except Exception:
-            text = ""
+        text = ""
+        if raw:                      # readline() returns None on timeout
+            try:
+                text = raw.decode("utf-8").strip()
+            except Exception:
+                text = ""
         if text and text != current:
             current = text
             display.show(text)       # shows the digit on the LED matrix
