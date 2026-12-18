@@ -21,7 +21,12 @@ def _detect_microbit_port():
         return None
     for p in list_ports.comports():
         desc = (p.description or "").lower()
+        hwid = (p.hwid or "").lower()
         if "micro" in desc or "daplink" in desc or "mbed" in desc:
+            return p.device
+        # On Windows the DAPLink interface is often reported as a generic
+        # "USB Serial Device", so match ARM's vendor/product id instead.
+        if "vid:pid=0d28:0204" in hwid:
             return p.device
     return None
 
